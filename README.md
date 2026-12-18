@@ -16,6 +16,12 @@ Organizador pessoal de atividades e projetos para Android. Reúne tarefas, prazo
 
 Cada instalação começa com um mural vazio. O aplicativo dispensa cadastro e conexão de rede para utilizar essas funções.
 
+## Avaliação independente
+
+O APK do Mural funciona inteiramente no Android, sem servidor, conta, Firebase ou arquivos externos. O site pessoal que originou o conceito não faz parte deste aplicativo.
+
+Nenhum caminho, token, banco de dados ou serviço privado do autor é necessário. As ferramentas de desenvolvimento são instaladas pelo avaliador; as dependências Gradle são baixadas de repositórios públicos na primeira compilação. O uso das funcionalidades Android ainda requer validação em dispositivo ou emulador, conforme [VALIDATION.md](VALIDATION.md).
+
 ## Tecnologias utilizadas
 
 | Tecnologia | Aplicação |
@@ -39,6 +45,28 @@ O projeto utiliza Compose BOM 2025.04.00, JDK 17 e Android SDK 35.
 - Dispositivo Android ou emulador inicializado para executar os testes de interface.
 
 ## Instalação
+
+### Instalar o APK publicado, sem compilar
+
+1. Na [release 0.1.1](https://github.com/EduardoHT/mural-android/releases/tag/v0.1.1), abra **Assets** e baixe `mural-0.1.1-debug.apk`.
+2. No Android compatível, abra o arquivo e autorize a instalação por essa origem quando o sistema solicitar. Alternativamente, use o ADB do Android SDK Platform-Tools, com depuração USB autorizada:
+
+```sh
+adb devices
+adb install -r "mural-0.1.1-debug.apk"
+```
+
+Execute o comando na pasta do download e confira que o dispositivo aparece como `device`, não `unauthorized`. Depois abra **Mural** na lista de aplicativos. O arquivo `SHA256SUMS.txt` da release permite conferir a integridade do download.
+
+Se aparecer `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, existe uma instalação assinada com outra chave, como um build feito por outra pessoa. Use outro dispositivo/perfil ou remova a instalação anterior antes de instalar; a remoção apaga os dados locais. `-r` não permite trocar a chave de assinatura.
+
+### Preparar a compilação a partir das fontes
+
+Instale Git, JDK 17 e as ferramentas Android. No SDK Manager do Android Studio, instale **Android SDK Platform 35**, **Android SDK Build-Tools 35.0.0** e **Android SDK Platform-Tools** e aceite as licenças apresentadas. Consulte o [SDK Manager oficial](https://developer.android.com/studio/intro/update#sdk-manager).
+
+Configure `JAVA_HOME` para o JDK 17. Configure `ANDROID_HOME` para a pasta do SDK e adicione `platform-tools` ao `PATH` se usar ADB no terminal. Como alternativa à variável do SDK, crie `local.properties` na raiz do clone com `sdk.dir=/caminho/do/seu/sdk`; no Windows, prefira barras `/`, por exemplo `sdk.dir=D:/Android/Sdk`. Esse arquivo é específico de cada ambiente e não é distribuído.
+
+No PowerShell, execute `java -version`, confirme a versão 17 e invoque o wrapper com `./gradlew.bat` (ou `.\gradlew.bat`). No Linux/macOS, use `./gradlew`; se extrair um ZIP e perder a permissão de execução, use `chmod +x gradlew`. É necessário acesso à internet para baixar a distribuição Gradle e as dependências na primeira execução; não é necessário instalar Gradle separadamente.
 
 O APK de desenvolvimento está disponível na página de versões. Também é possível instalar um APK compilado localmente por ADB:
 
@@ -93,9 +121,20 @@ cd mural-android
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-No Windows, utilize `gradlew.bat` no lugar de `./gradlew`. O Gradle Wrapper define a versão da ferramenta e verifica o checksum da distribuição.
+No PowerShell, utilize `.\gradlew.bat` no lugar de `./gradlew`. O Gradle Wrapper define a versão da ferramenta e verifica o checksum da distribuição.
 
 O APK resultante fica em `app/build/outputs/apk/debug/app-debug.apk`. Para configurar as ferramentas em outro disco, defina `JAVA_HOME`, `ANDROID_HOME` e `GRADLE_USER_HOME` antes da compilação.
+
+## Roteiro de verificação funcional
+
+Este roteiro descreve os resultados esperados para a avaliação manual; não representa uma execução Android já concluída.
+
+1. Em uma instalação nova, confirme que a lista está vazia e crie uma atividade com título, projeto, observações e prazo dentro da semana atual.
+2. Confira os dados no cartão, edite o título e salve. Busque pelo novo título e pelo projeto.
+3. Use **Iniciar**, **Concluir** e **Reabrir**, conferindo os estados e os filtros. O filtro **Pendentes** mostra somente o estado Pendente; atividades em execução aparecem em **Todas**.
+4. Abra **Agenda semanal**, confira a atividade no dia do prazo e navegue pelas semanas.
+5. Feche e reabra o aplicativo; as atividades devem permanecer. Ative o modo avião e repita uma edição: a persistência é local.
+6. Tente salvar uma atividade sem título ou com prazo `2027-02-30`. O editor deve mostrar erro e preservar o preenchimento.
 
 ## Arquitetura
 
