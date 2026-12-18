@@ -1,33 +1,143 @@
-# Mural para Android
+# Mural
 
-Organizador de atividades e projetos em Kotlin e Jetpack Compose. O mural inicia vazio e armazena atividades no dispositivo com DataStore. A lista calcula urgência pelo prazo, permite busca, edição, mudança de status e consulta semanal.
+Organizador pessoal de atividades e projetos para Android. Reúne tarefas, prazos e uma visão semanal em uma interface nativa, com armazenamento no dispositivo e funcionamento offline.
+
+[Baixar versões](https://github.com/EduardoHT/mural-android/releases) · [Histórico de versões](CHANGELOG.md) · [Relatório de validação](VALIDATION.md)
+
+## Funcionalidades
+
+- Cadastro e edição de atividades com projeto, prazo e observações.
+- Acompanhamento dos estados pendente, executando e concluída.
+- Busca por nome da atividade ou projeto.
+- Filtros para todas as atividades, pendentes e concluídas.
+- Ordenação por urgência, prazo e título, reunindo atividades de diferentes projetos.
+- Agenda semanal com navegação entre semanas e retorno à semana atual.
+- Persistência local das atividades com DataStore.
+
+Cada instalação começa com um mural vazio. O aplicativo dispensa cadastro e conexão de rede para utilizar essas funções.
+
+## Tecnologias utilizadas
+
+| Tecnologia | Aplicação |
+| --- | --- |
+| Kotlin 2.1.20 | Modelos, validação e regras de prioridade |
+| Jetpack Compose | Interface declarativa nativa |
+| Material 3 | Componentes e apresentação visual |
+| ViewModel e StateFlow | Estado da interface e operações assíncronas |
+| Coroutines | Leitura e gravação dos dados |
+| Preferences DataStore 1.1.4 | Persistência local transacional |
+| Java Time | Datas e cálculo de urgência |
+| JUnit 4 e Compose UI Test | Testes de domínio e fluxo de interface |
+| Gradle 8.10.2 e Android Gradle Plugin 8.8.2 | Compilação e empacotamento |
+
+O projeto utiliza Compose BOM 2025.04.00, JDK 17 e Android SDK 35.
+
+## Requisitos
+
+- Android 8.0 ou posterior para instalar o aplicativo.
+- JDK 17 e Android SDK 35 para compilar o projeto.
+- Dispositivo Android ou emulador inicializado para executar os testes de interface.
+
+## Instalação
+
+O APK de desenvolvimento está disponível na página de versões. Também é possível instalar um APK compilado localmente por ADB:
+
+```sh
+adb devices
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+O identificador do aplicativo é `br.com.mural.app`. Os APKs disponibilizados nesta fase utilizam assinatura de desenvolvimento.
+
+## Uso
+
+1. Abra o aplicativo e toque em **+ Atividade**.
+2. Informe o título e, se necessário, o projeto, o prazo e as observações.
+3. Digite o prazo no formato **AAAA-MM-DD**, por exemplo, `2027-01-15`. Deixe o campo vazio para atividades sem prazo.
+4. Toque em **Salvar**. A atividade aparecerá na lista conforme sua prioridade.
+5. Use **Iniciar**, **Concluir** e **Reabrir** para acompanhar o andamento.
+6. Use a busca e os filtros para localizar atividades.
+7. Abra **Agenda semanal** para consultar os prazos de cada dia. As opções **Anterior**, **Hoje** e **Próxima** controlam a semana exibida.
+
+O editor mantém as informações preenchidas quando a validação encontra um problema. Falhas de leitura ou gravação são apresentadas na interface.
+
+### Critérios de prioridade
+
+A prioridade considera os dias de calendário entre a data atual e o prazo.
+
+| Prioridade | Prazo |
+| --- | --- |
+| 1 | Atividades vencidas ou com prazo em até 2 dias |
+| 2 | De 3 a 7 dias |
+| 3 | De 8 a 10 dias |
+| 4 | De 11 a 15 dias |
+| 5 | A partir de 16 dias |
+| Sem data | Atividades sem prazo, exibidas após as atividades datadas |
+
+Empates são resolvidos pelo prazo e pelo título, desconsiderando diferenças entre maiúsculas e minúsculas. A agenda apresenta as atividades que têm prazo em cada dia da semana.
+
+### Validação dos campos
+
+| Campo | Regra |
+| --- | --- |
+| Atividade | Obrigatória, com até 300 caracteres |
+| Projeto | Opcional, com até 100 caracteres |
+| Prazo | Opcional, com data de calendário válida |
+| Observações | Opcionais, com até 1.500 caracteres |
 
 ## Compilação
 
-Requer JDK 17 e Android SDK 35. O Gradle Wrapper fixa a versão 8.10.2. Abra a pasta no Android Studio ou execute:
-
 ```sh
+git clone https://github.com/EduardoHT/mural-android.git
+cd mural-android
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-O APK de desenvolvimento é gerado em `app/build/outputs/apk/debug/app-debug.apk`. A versão inicial é 0.1.0.
+No Windows, utilize `gradlew.bat` no lugar de `./gradlew`. O Gradle Wrapper define a versão da ferramenta e verifica o checksum da distribuição.
 
-No Windows, use `gradlew.bat`. Para armazenar ferramentas e caches em outro disco, defina `JAVA_HOME`, `ANDROID_HOME` e `GRADLE_USER_HOME` antes de executar a compilação.
+O APK resultante fica em `app/build/outputs/apk/debug/app-debug.apk`. Para configurar as ferramentas em outro disco, defina `JAVA_HOME`, `ANDROID_HOME` e `GRADLE_USER_HOME` antes da compilação.
 
-## Organização
+## Arquitetura
 
-`Task.kt` concentra validação e ordenação. `TaskRepository` grava mudanças em transações DataStore. `MuralViewModel` mantém estado e erros. `MainActivity` apresenta a lista, o editor e a agenda em Compose.
+```text
+Interface Compose
+       |
+MuralViewModel
+       |
+TaskRepository
+       |
+Preferences DataStore
+```
 
-## Dados e acesso
+| Componente | Responsabilidade |
+| --- | --- |
+| `Task.kt` | Modelo da atividade, validação e ordenação |
+| `TaskRepository.kt` | Leitura e atualização transacional dos registros |
+| `MuralViewModel.kt` | Estado, carregamento, gravação e mensagens de erro |
+| `MainActivity.kt` | Lista, filtros, editor e agenda semanal |
 
-O aplicativo utiliza armazenamento privado do Android e desativa backup automático. O pacote inclui uma permissão interna de assinatura do AndroidX para receptores do próprio aplicativo. A versão 0.1.0 funciona localmente. A desinstalação remove os dados locais. Sincronização Firebase, autenticação, notificações, exportação PDF, eventos recorrentes, Pomodoro e pontuação de hábitos não fazem parte desta versão.
+As atividades recebem identificadores UUID. Uma edição preserva o identificador do registro. A gravação atualiza o conjunto de atividades dentro de uma transação DataStore, e a interface acompanha as alterações pelo fluxo de estado.
 
-## Verificação
+## Dados e permissões
 
-Os quatro testes de domínio passaram na compilação de 18/12/2026. Eles cobrem limites de prioridade, datas inválidas e ordenação entre projetos. O teste instrumentado cria uma atividade, recria a tela, altera o status e registra uma captura de tela.
+As atividades ficam no armazenamento privado do aplicativo. O backup automático está desativado, e a desinstalação remove os dados locais.
 
-Para executar o teste instrumentado com um emulador conectado:
+O pacote inclui uma permissão interna de assinatura do AndroidX para receptores do próprio aplicativo. O manifesto não solicita acesso à internet, à câmera, ao microfone, aos contatos ou à localização.
+
+## Testes e validação
 
 ```sh
+# Regras de domínio
+./gradlew testDebugUnitTest
+
+# Teste de interface em dispositivo ou emulador conectado
 ./gradlew connectedDebugAndroidTest
 ```
+
+Os quatro testes de domínio verificam os limites de prioridade, a ordenação entre projetos, a rejeição de atividades vazias e a rejeição de datas inválidas.
+
+O teste de interface disponível cobre cadastro, recriação da tela e mudanças de status, com captura da interface. A compilação do aplicativo e do pacote de testes foi validada. A execução instrumentada em Android permanece sem validação. Os resultados registrados estão em [VALIDATION.md](VALIDATION.md).
+
+## Escopo da versão
+
+A versão 0.1.1 oferece organização local de atividades e consulta de prazos. Sincronização entre dispositivos, autenticação, notificações, exportação PDF, eventos recorrentes, Pomodoro e pontuação de hábitos estão fora do escopo implementado.
